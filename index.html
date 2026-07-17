@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MacroDroid Remote</title>
+<meta name="description" content="A local-first remote controller for MacroDroid webhook triggers.">
+<meta name="theme-color" content="#0B0F17">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===================== PIN LOCK SCREEN ===================== -->
+<div id="lockScreen" class="lock-screen d-none">
+  <div class="lock-card">
+    <div class="lock-icon"><i class="fa-solid fa-lock"></i></div>
+    <h1 class="lock-title">MacroDroid Remote</h1>
+    <p class="lock-sub" id="lockMessage">Enter your PIN to continue</p>
+    <div class="pin-dots" id="pinDots">
+      <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" data-key="1">1</button>
+      <button class="pin-key" data-key="2">2</button>
+      <button class="pin-key" data-key="3">3</button>
+      <button class="pin-key" data-key="4">4</button>
+      <button class="pin-key" data-key="5">5</button>
+      <button class="pin-key" data-key="6">6</button>
+      <button class="pin-key" data-key="7">7</button>
+      <button class="pin-key" data-key="8">8</button>
+      <button class="pin-key" data-key="9">9</button>
+      <div></div>
+      <button class="pin-key" data-key="0">0</button>
+      <button class="pin-key pin-key-del" data-key="del"><i class="fa-solid fa-delete-left"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="appShell" class="app-shell">
+
+  <!-- ---------- Top Bar ---------- -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-mark"><i class="fa-solid fa-satellite-dish"></i></span>
+      <span class="brand-name">MacroDroid<span class="brand-accent">Remote</span></span>
+    </div>
+
+    <button class="trigger-switcher" id="triggerSwitcher" data-bs-toggle="modal" data-bs-target="#triggerPickerModal">
+      <span class="conn-dot" id="connDot"></span>
+      <span class="trigger-switcher-label" id="currentTriggerLabel">No trigger selected</span>
+      <i class="fa-solid fa-chevron-down"></i>
+    </button>
+
+    <button class="icon-btn" id="themeToggle" title="Toggle theme">
+      <i class="fa-solid fa-moon" id="themeIcon"></i>
+    </button>
+  </header>
+
+  <!-- ---------- Main Views ---------- -->
+  <main class="app-main" id="appMain">
+
+    <!-- ===== FIRST-RUN WELCOME ===== -->
+    <section id="welcomeView" class="view welcome-view d-none">
+      <div class="welcome-card">
+        <div class="welcome-orb"><i class="fa-solid fa-tower-broadcast"></i></div>
+        <h1>Welcome to MacroDroid Remote</h1>
+        <p>Trigger your Android automations from anywhere. Add a webhook to get started — everything stays on this device.</p>
+        <button class="btn btn-accent btn-lg" id="addFirstTriggerBtn">
+          <i class="fa-solid fa-plus"></i> Add Your First Trigger
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== HOME VIEW ===== -->
+    <section id="homeView" class="view d-none">
+
+      <!-- Quick Commands -->
+      <div class="section-head">
+        <h2><i class="fa-solid fa-bolt"></i> Quick Commands</h2>
+        <button class="chip-btn" id="editButtonsBtn"><i class="fa-solid fa-pen"></i> Edit</button>
+      </div>
+      <div id="quickCommandsGrid" class="quick-grid"></div>
+      <button class="add-command-tile" id="addCommandBtn">
+        <i class="fa-solid fa-plus"></i>
+        <span>Add Button</span>
+      </button>
+
+      <!-- Terminal -->
+      <div class="section-head mt-4">
+        <h2><i class="fa-solid fa-terminal"></i> Command Terminal</h2>
+        <button class="chip-btn" id="clearTerminalBtn"><i class="fa-solid fa-broom"></i> Clear</button>
+      </div>
+      <div class="terminal" id="terminal">
+        <div class="terminal-scanline"></div>
+        <div class="terminal-output" id="terminalOutput"></div>
+        <div class="terminal-input-row">
+          <span class="terminal-prompt">&gt;</span>
+          <input type="text" id="terminalInput" class="terminal-input" placeholder="type a command…" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TRIGGERS VIEW ===== -->
+    <section id="triggersView" class="view d-none">
+      <div class="section-head">
+        <h2><i class="fa-solid fa-satellite-dish"></i> Triggers</h2>
+        <button class="chip-btn chip-btn-accent" id="newTriggerBtn"><i class="fa-solid fa-plus"></i> New</button>
+      </div>
+
+      <div class="search-row">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="triggerSearch" placeholder="Search triggers…">
+        </div>
+        <button class="icon-btn" id="sortTriggersBtn" title="Sort by name"><i class="fa-solid fa-arrow-down-a-z"></i></button>
+      </div>
+
+      <div id="triggersList" class="triggers-list"></div>
+
+      <div class="io-row">
+        <button class="btn btn-outline-soft" id="importJsonBtn"><i class="fa-solid fa-file-import"></i> Import JSON</button>
+        <button class="btn btn-outline-soft" id="exportJsonBtn"><i class="fa-solid fa-file-export"></i> Export JSON</button>
+        <button class="btn btn-outline-danger-soft" id="clearAllTriggersBtn"><i class="fa-solid fa-trash"></i> Clear All</button>
+      </div>
+      <input type="file" id="importJsonInput" accept="application/json" class="d-none">
+    </section>
+
+    <!-- ===== HISTORY VIEW ===== -->
+    <section id="historyView" class="view d-none">
+      <div class="section-head">
+        <h2><i class="fa-solid fa-clock-rotate-left"></i> Command History</h2>
+        <button class="chip-btn" id="exportHistoryBtn"><i class="fa-solid fa-file-export"></i> Export</button>
+      </div>
+
+      <div class="search-row">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="historySearch" placeholder="Filter history…">
+        </div>
+        <button class="icon-btn" id="clearHistoryBtn" title="Delete history"><i class="fa-solid fa-trash"></i></button>
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- ===== SETTINGS VIEW ===== -->
+    <section id="settingsView" class="view d-none">
+      <div class="section-head"><h2><i class="fa-solid fa-sliders"></i> Settings</h2></div>
+
+      <div class="settings-card">
+        <div class="settings-row">
+          <div><div class="settings-label">Appearance</div><div class="settings-sub">Dark or light interface</div></div>
+          <div class="seg-control" id="themeSeg">
+            <button data-val="dark" class="seg-btn">Dark</button>
+            <button data-val="light" class="seg-btn">Light</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div><div class="settings-label">Accent Color</div><div class="settings-sub">Buttons, highlights and links</div></div>
+          <div class="swatch-row" id="accentSwatches">
+            <button class="swatch" data-color="#22C55E" style="background:#22C55E"></button>
+            <button class="swatch" data-color="#2563EB" style="background:#2563EB"></button>
+            <button class="swatch" data-color="#A855F7" style="background:#A855F7"></button>
+            <button class="swatch" data-color="#F59E0B" style="background:#F59E0B"></button>
+            <button class="swatch" data-color="#EC4899" style="background:#EC4899"></button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div><div class="settings-label">Terminal Font Size</div><div class="settings-sub" id="fontSizeSub">14px</div></div>
+          <input type="range" min="12" max="20" step="1" id="fontSizeRange" class="form-range settings-range">
+        </div>
+
+        <div class="settings-row">
+          <div><div class="settings-label">Animation Speed</div><div class="settings-sub" id="animSpeedSub">Normal</div></div>
+          <input type="range" min="0" max="2" step="1" id="animSpeedRange" class="form-range settings-range">
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-row">
+          <div><div class="settings-label">App Lock</div><div class="settings-sub">Require a 4-digit PIN to open the app</div></div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="appLockToggle">
+          </div>
+        </div>
+        <div class="settings-row" id="setPinRow">
+          <div><div class="settings-label">Change PIN</div><div class="settings-sub">Update your 4-digit unlock code</div></div>
+          <button class="btn btn-outline-soft btn-sm" id="changePinBtn">Set PIN</button>
+        </div>
+        <div class="settings-row" id="lockTimeoutRow">
+          <div><div class="settings-label">Lock After Inactivity</div><div class="settings-sub">Auto-lock when idle</div></div>
+          <select class="form-select settings-select" id="lockTimeoutSelect">
+            <option value="0">Never</option>
+            <option value="60">1 minute</option>
+            <option value="300">5 minutes</option>
+            <option value="900">15 minutes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <div class="settings-row">
+          <div><div class="settings-label">Backup Settings</div><div class="settings-sub">Save app preferences to a file</div></div>
+          <button class="btn btn-outline-soft btn-sm" id="backupSettingsBtn">Backup</button>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Restore Settings</div><div class="settings-sub">Load preferences from a backup file</div></div>
+          <button class="btn btn-outline-soft btn-sm" id="restoreSettingsBtn">Restore</button>
+        </div>
+        <input type="file" id="restoreSettingsInput" accept="application/json" class="d-none">
+        <div class="settings-row">
+          <div><div class="settings-label">Clear Cache</div><div class="settings-sub">Remove offline app cache</div></div>
+          <button class="btn btn-outline-soft btn-sm" id="clearCacheBtn">Clear</button>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Reset App</div><div class="settings-sub">Erase all triggers, buttons and history</div></div>
+          <button class="btn btn-outline-danger-soft btn-sm" id="resetAppBtn">Reset</button>
+        </div>
+      </div>
+
+      <p class="settings-footnote">MacroDroid Remote v1.0 · 100% local · no backend, no accounts, no tracking.</p>
+    </section>
+
+  </main>
+
+  <!-- ---------- Bottom Nav ---------- -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-view="homeView"><i class="fa-solid fa-house"></i><span>Home</span></button>
+    <button class="nav-btn" data-view="triggersView"><i class="fa-solid fa-satellite-dish"></i><span>Triggers</span></button>
+    <button class="nav-btn" data-view="historyView"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></button>
+    <button class="nav-btn" data-view="settingsView"><i class="fa-solid fa-sliders"></i><span>Settings</span></button>
+  </nav>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Trigger Picker -->
+<div class="modal fade" id="triggerPickerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-satellite-dish"></i> Choose Trigger</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="triggerPickerList" class="trigger-picker-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Trigger -->
+<div class="modal fade" id="triggerFormModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-header">
+        <h5 class="modal-title" id="triggerFormTitle">New Trigger</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="triggerFormId">
+        <div class="mb-3">
+          <label class="form-label">Trigger Name</label>
+          <input type="text" class="form-control glass-input" id="triggerFormName" placeholder="e.g. My Phone">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Webhook URL</label>
+          <input type="url" class="form-control glass-input" id="triggerFormUrl" placeholder="https://trigger.macrodroid.com/xxxx/webid">
+          <div class="form-text">Stored only in this browser's local storage.</div>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="triggerFormDefault">
+          <label class="form-check-label" for="triggerFormDefault">Set as default trigger</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-soft" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-accent" id="saveTriggerBtn">Save Trigger</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Command Button -->
+<div class="modal fade" id="commandFormModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-header">
+        <h5 class="modal-title" id="commandFormTitle">New Command</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="commandFormId">
+        <div class="mb-3">
+          <label class="form-label">Label</label>
+          <input type="text" class="form-control glass-input" id="commandFormLabel" placeholder="e.g. Lock">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Command Value</label>
+          <input type="text" class="form-control glass-input" id="commandFormValue" placeholder="Sent as web_hook_value">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Icon</label>
+          <div class="icon-picker" id="iconPicker"></div>
+        </div>
+        <div class="mb-1">
+          <label class="form-label">Color</label>
+          <div class="swatch-row" id="commandColorSwatches">
+            <button class="swatch" data-color="#2563EB" style="background:#2563EB"></button>
+            <button class="swatch" data-color="#22C55E" style="background:#22C55E"></button>
+            <button class="swatch" data-color="#A855F7" style="background:#A855F7"></button>
+            <button class="swatch" data-color="#F59E0B" style="background:#F59E0B"></button>
+            <button class="swatch" data-color="#EC4899" style="background:#EC4899"></button>
+            <button class="swatch" data-color="#EF4444" style="background:#EF4444"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-danger-soft me-auto d-none" id="deleteCommandBtn"><i class="fa-solid fa-trash"></i> Delete</button>
+        <button class="btn btn-outline-soft" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-accent" id="saveCommandBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Set PIN Modal -->
+<div class="modal fade" id="setPinModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-header">
+        <h5 class="modal-title">Set App PIN</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <p class="text-muted-soft" id="setPinPrompt">Enter a new 4-digit PIN</p>
+        <div class="pin-dots" id="setPinDots">
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <div class="pin-pad" id="setPinPad">
+          <button class="pin-key" data-key="1">1</button>
+          <button class="pin-key" data-key="2">2</button>
+          <button class="pin-key" data-key="3">3</button>
+          <button class="pin-key" data-key="4">4</button>
+          <button class="pin-key" data-key="5">5</button>
+          <button class="pin-key" data-key="6">6</button>
+          <button class="pin-key" data-key="7">7</button>
+          <button class="pin-key" data-key="8">8</button>
+          <button class="pin-key" data-key="9">9</button>
+          <div></div>
+          <button class="pin-key" data-key="0">0</button>
+          <button class="pin-key pin-key-del" data-key="del"><i class="fa-solid fa-delete-left"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Host -->
+<div class="toast-host" id="toastHost"></div>
+
+<!-- Confirm Dialog -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-body text-center py-4">
+        <div class="confirm-icon" id="confirmIcon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h5 id="confirmTitle">Are you sure?</h5>
+        <p class="text-muted-soft" id="confirmBody"></p>
+        <div class="d-flex gap-2 justify-content-center mt-3">
+          <button class="btn btn-outline-soft" data-bs-dismiss="modal" id="confirmCancelBtn">Cancel</button>
+          <button class="btn btn-danger-solid" id="confirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
